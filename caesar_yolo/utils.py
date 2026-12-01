@@ -393,8 +393,10 @@ def read_fits_crop(filename, ixmin, ixmax, iymin, iymax, strip_deg_axis=False):
 	# - Replace NANs with zeros
 	data[~np.isfinite(data)]= 0
 		
-	# - Read header
-	header = f[hdu_id].read_header()
+	# - Read header 
+	#   NB: Use Astropy FITS Header and not FITSIO header (commented) as strip_deg_axis_from_header and other functions require Astropy header
+	#header = f[hdu_id].read_header()
+	header = fits.getheader(filename, ext=hdu_id)
 	
 	# - Strip degenerate axis
 	if strip_deg_axis and header is not None:

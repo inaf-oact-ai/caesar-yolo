@@ -221,7 +221,7 @@ class TileTask(object):
 		analyzer= Analyzer(self.model, self.config)
 		analyzer.device= device
 		analyzer.draw= False
-		analyzer.outfile= self.config['outfile']
+		##analyzer.outfile= self.config['outfile_plot']
 		analyzer.write_to_json= self.save_json
 		analyzer.outfile_json= 'catalog_' + self.image_id + '_tid' + str(self.tid) + '.json'
 		analyzer.write_to_ds9= self.save_regions

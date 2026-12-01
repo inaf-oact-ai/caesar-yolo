@@ -32,6 +32,55 @@ from caesar_yolo import logger
 from caesar_yolo.graph import Graph
 from caesar_yolo import utils
 
+
+# ========================
+# ==    HELPERS
+# ========================
+def save_debug_image(data, filename, title=""):
+	"""Save a diagnostic view of a 2D or multi-channel image."""
+
+	arr = np.asarray(data)
+
+	fig, ax = plt.subplots(figsize=(6, 6))
+
+	if arr.ndim == 2:
+		im = ax.imshow(
+			arr,
+			origin="upper",
+			cmap="gray",
+			vmin=np.nanmin(arr),
+			vmax=np.nanmax(arr),
+		)
+
+	elif arr.ndim == 3:
+		# For grayscale-like multi-channel data, display channel 0.
+		im = ax.imshow(
+			arr[:, :, 0],
+			origin="upper",
+			cmap="gray",
+			vmin=np.nanmin(arr[:, :, 0]),
+			vmax=np.nanmax(arr[:, :, 0]),
+		)
+
+	else:
+		plt.close(fig)
+		raise ValueError(
+			"Unsupported image shape: %s" % (arr.shape,)
+		)
+
+	ax.set_title(title)
+	ax.axis("off")
+
+	fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+
+	fig.savefig(
+		filename,
+		dpi=150,
+		bbox_inches="tight",
+	)
+
+	plt.close(fig)
+
 # ========================
 # ==    ANALYZER
 # ========================
@@ -136,6 +185,22 @@ class Analyzer(object):
 		self.image= image
 		self.image_xmin= xmin
 		self.image_ymin= ymin
+		
+		#####  DEBUG ##########
+		#logger.info(
+		#	"DEBUG original image: shape=%s dtype=%s min=%s max=%s",
+		#	self.image.shape,
+		#	self.image.dtype,
+		#	np.nanmin(self.image),
+		#	np.nanmax(self.image),
+		#)
+
+		#save_debug_image(
+		#	self.image,
+		#	"debug_01_original.png",
+		#	title="Original input",
+		#)
+		#######################
 
 		if image_id:
 			self.image_id= image_id
@@ -153,12 +218,78 @@ class Analyzer(object):
 			image_cube[:,:,2]= self.image
 			self.image= image_cube
 			
+		###### DEBUG ############
+		#logger.info(
+		#	"DEBUG after 3-channel conversion: "
+		#	"shape=%s dtype=%s min=%s max=%s",
+		#	self.image.shape,
+		#	self.image.dtype,
+		#	np.nanmin(self.image),
+		#	np.nanmax(self.image),
+		#)
+
+		#logger.info(
+		#	"DEBUG channel equality: ch0==ch1=%s ch0==ch2=%s",
+		#	np.array_equal(self.image[:, :, 0], self.image[:, :, 1]),
+		#	np.array_equal(self.image[:, :, 0], self.image[:, :, 2]),
+		#)
+
+		#save_debug_image(
+		#	self.image,
+		#	"debug_02_three_channel.png",
+		#	title="After 3-channel conversion",
+		#)	
+		##############################
+			
 		# - Pre-process image?
 		dp= self.config['preprocess_fcn']
 		if dp is not None:
 			logger.info("Apply pre-processing to input image ...")
 			image_proc= dp(self.image)
 			self.image= image_proc
+			
+		######  DEBUG ################
+		#logger.info(
+		#	"DEBUG after preprocessing: "
+		#	"shape=%s dtype=%s min=%s max=%s",
+		#	self.image.shape,
+		#	self.image.dtype,
+		#	np.nanmin(self.image),
+		#	np.nanmax(self.image),
+		#)
+
+		#for i in range(self.image.shape[2]):
+		#	channel = self.image[:, :, i]
+		#	logger.info(
+		#		"DEBUG preprocessed channel %d: "
+		#		"min=%s max=%s mean=%s std=%s unique=%d",
+		#		i,
+		#		np.nanmin(channel),
+		#		np.nanmax(channel),
+		#		np.nanmean(channel),
+		#		np.nanstd(channel),
+		#		len(np.unique(channel)),
+		#	)
+
+		#logger.info(
+		#	"DEBUG preprocessed channel equality: "
+		#	"ch0==ch1=%s ch0==ch2=%s",
+		#	np.array_equal(
+		#		self.image[:, :, 0],
+		#		self.image[:, :, 1],
+		#	),
+		#	np.array_equal(
+		#		self.image[:, :, 0],
+		#		self.image[:, :, 2],
+		#	),
+		#)
+
+		#save_debug_image(
+		#	self.image,
+		#	"debug_03_preprocessed.png",
+		#	title="After preprocessing",
+		#)
+		################################
 			
 		# - Check input image (None, channels with equal values)
 		if self.image is None:
